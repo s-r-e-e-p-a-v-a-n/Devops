@@ -1,0 +1,94 @@
+pipeline {
+    agent any
+
+    tools {
+        jdk 'myjdk'
+        maven 'mymaven'
+        nodejs 'mynodejs'
+    }
+
+    environment {
+        SCANNER_HOME = tool 'mysonar'
+    }
+
+    stages {
+        stage('CLEAN WS') {
+            steps {
+                cleanWs()
+            }
+        }
+
+        stage('GIT CODE') {
+            steps {
+                git "https://github.com/devops0014/dockerwebapp.git"
+            }
+        }
+
+        stage('CODE QUALITY ANALYSIS') {
+            steps {
+                withSonarQubeEnv('sonartoken') {
+                    sh "mvn clean verify sonar:sonar -Dsonar.projectKey=myproject"
+                }
+            }
+        }
+
+        stage('QUALITY GATES') {
+            steps {
+                script {
+                    waitForQualityGate abortPipeline: false, credentialsId: 'sonarpassword'
+                }
+            }
+        }
+
+        stage('MVN BUILD') {
+            steps {
+                sh 'mvn clean package'
+                sh 'cp -r target Docker-app'
+            }
+        }
+
+        stage('NEXUS ARTIFACT UPLOADER') {
+            steps {
+                nexusArtifactUploader(
+                    artifacts: [[
+                        artifactId: 'vprofile',
+                        classifier: '',
+                        file: 'target/vprofile-v2.war',
+                        type: 'war'
+                    ]],
+                    credentialsId: 'nexus',
+                    groupId: 'com.visualpathit',
+                    nexusUrl: '52.207.194.145:8081',
+                    nexusVersion: 'nexus3',
+                    protocol: 'http',
+                    repository: 'myrepo',
+                    version: 'v2'
+                )
+            }
+        }
+
+        stage('DOCKER IMAGE') {
+            steps {
+                sh 'docker build -t sreepavan10/devopsapp:appimage Docker-app'
+                sh 'docker build -t sreepavan10/devopsapp:dbimage Docker-db'
+            }
+        }
+
+        stage('TRIVY SCAN') {
+            steps {
+                sh 'trivy sreepavan10/devopsapp:appimage'
+                sh 'trivy sreepavan10/devopsapp:dbimage'
+            }
+        }
+
+        stage('DOCKER PUSH') {
+            steps {
+                withDockerRegistry(credentialsId: 'Dockerid', url: 'https://index.docker.io/v1/') {
+                    sh 'docker push sreepavan10/devopsapp:appimage'
+                    sh 'docker push sreepavan10/devopsapp:dbimage'
+                }
+            }
+        }
+    }
+}
+
