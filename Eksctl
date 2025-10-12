@@ -1,0 +1,4 @@
+    curl -sLO "https://github.com/eksctl-io/eksctl/releases/latest/download/eksctl_Linux_amd64.tar.gz"
+    tar -xzf eksctl_Linux_amd64.tar.gz -C /tmp && rm eksctl_Linux_amd64.tar.gz
+    sudo mv /tmp/eksctl /usr/local/bin
+    eksctl version
