@@ -1,0 +1,7 @@
+# Source https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/
+
+curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
+# Need to Give Executeble permissions
+chmod +x ./kubectl
+# Need to Move to source rc to root 
+sudo mv ./kubectl /usr/local/bin
